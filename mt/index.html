@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker: see where your money goes</title>
+<meta name="description" content="Log your spending in seconds, set budgets and see where your money goes. Free, no ads.">
+<!-- The card WhatsApp, Telegram and Facebook show for the link. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Money Tracker: see where your money goes">
+<meta property="og:description" content="Log your spending in seconds, set budgets and see where your money goes. Free, no ads.">
+<meta property="og:image" content="https://aligebril.github.io/get/mt/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e4ecf1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#04121d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="plex.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* A wallet, as on the app's own icon, and what somebody sent stands in it as cards. */
+  @font-face { font-family:Plex; src:url(plex.woff2) format("woff2"); font-weight:600; font-display:swap; }
+  @font-face { font-family:Signs; src:url(icons.woff2) format("woff2"); font-display:block; }
+  :root { color-scheme:light dark; --bg:#e4ecf1; --ink:#062944; --soft:#3f5a6b; --wallet:#062944; --quiet:#c3d3dd; --seam:#ffffff3d;
+          --gold:#ffc800; --shade:#0629448c; --edge:#ffffff8c; --strip:58px; }
+  @media (prefers-color-scheme:dark) {
+    :root { --bg:#04121d; --ink:#edf4f8; --soft:#a7bbc8; --wallet:#0c3d61; --seam:#ffffff38; --shade:#000c; --edge:#ffffff1f; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { display:flex; flex-direction:column; width:100%; max-width:460px; min-height:100vh; min-height:100dvh; margin:0 auto; padding-top:20px; }
+  .app { display:flex; align-items:center; gap:10px; padding:0 22px; font-weight:600; }
+  .app img { width:36px; height:36px; border-radius:10px; }
+  h1, .btn, li { font-family:Plex, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight:600; }
+  h1 { margin:34px 22px 8px; font-size:clamp(28px, 8.4vw, 36px); line-height:1.28; text-wrap:balance; word-break:keep-all; overflow-wrap:anywhere; }
+  #text { margin:0 22px 34px; max-width:36ch; color:var(--soft); text-wrap:pretty; }
+
+  ul { list-style:none; margin:auto 14px 0; padding:0; }
+  li { position:relative; display:flex; gap:14px; height:calc(var(--strip) * 2); margin-top:calc(var(--strip) * -1); padding:16px 20px 0;
+       border-radius:18px 18px 0 0; background:var(--day); line-height:26px; box-shadow:0 -12px 22px -16px var(--shade), inset 0 1px 0 var(--edge); }
+  li:first-child { margin-top:0; }
+  li i { flex:none; width:26px; font:26px/26px Signs; color:var(--sign); visibility:hidden; }
+  .signs li i { visibility:visible; }
+  [dir=rtl] li i.turned { transform:scaleX(-1); }
+  li b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(15px, 4.5vw, 17px); font-weight:600; text-align:start; }
+  li small { flex:none; font:clamp(13px, 3.8vw, 15px)/26px system-ui, sans-serif; opacity:.72; }
+  @media (prefers-color-scheme:dark) { li { background:var(--night); } li i { color:var(--glow); } }
+
+  .wallet { position:sticky; bottom:0; z-index:1; margin-top:calc(var(--strip) * -1); padding:54px 22px calc(28px + env(safe-area-inset-bottom)); background:var(--wallet);
+            border-radius:26px 26px 0 0; -webkit-mask:var(--cut); mask:var(--cut); --cut:radial-gradient(34px 30px at 50% 0, #0000 97%, #000 100%); }
+  .wallet::before { content:""; position:absolute; inset:16px 9px 9px; border:1.5px dashed var(--seam); border-top:0; border-radius:0 0 18px 18px; pointer-events:none; }
+  .btn { position:relative; display:block; padding:15px 18px; border-radius:14px; background:var(--gold); color:#062944; font-size:18px; line-height:1.4; text-align:center; text-decoration:none; }
+  .btn:active { transform:scale(.985); }
+  .quiet { position:relative; display:flex; align-items:center; justify-content:center; min-height:50px; margin-bottom:-16px; padding:6px 14px; color:var(--quiet); font-size:15px; line-height:1.4; text-align:center; text-underline-offset:4px; }
+  a:focus-visible { outline:3px solid #fff; outline-offset:3px; border-radius:14px; }
+  [hidden] { display:none !important; }
+
+  /* Once: what was sent comes out of the wallet. */
+  @media (prefers-reduced-motion:no-preference) {
+    li { animation:out .6s cubic-bezier(.2,.85,.25,1.08) backwards; animation-delay:calc(var(--n) * 45ms); }
+    @keyframes out { from { transform:translateY(calc(var(--strip) * 2.4)); } }
+  }
+  @media (min-width:520px) and (min-height:640px) {
+    main { min-height:0; padding:48px 0; }
+    .wallet { bottom:24px; border-radius:26px; }
+    ul { margin-top:0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="app"><img src="icon.png" alt=""><span id="app">Money Tracker</span></div>
+  <h1 id="title">Money Tracker</h1>
+  <p id="text">Log what you spend in seconds and see where your money goes.</p>
+  <ul id="set"></ul>
+  <div class="wallet">
+    <a class="btn" id="go" href="https://play.google.com/store/apps/details?id=com.gebril.moneytracker">Google Play</a>
+    <a class="quiet" id="other" hidden></a>
+  </div>
+</main>
+<script>
+/*
+ * The page behind the links that Money Tracker's users share. It sends
+ * each phone to its own store.
+ *
+ * A set of categories that somebody shared stands after the "#" of the
+ * address. The browser sends that part to nobody: this page reads it in
+ * the phone, shows the categories as they will look in the app, and its
+ * button opens the app on them, or Google Play where there is no app yet.
+ * What stands there was written by somebody else: it is only ever put on
+ * the page as text.
+ */
+var PACKAGE = 'com.gebril.moneytracker';
+var APP_STORE = '';     // https://apps.apple.com/app/idXXXXXXXXX
+var APP_GALLERY = '';   // https://appgallery.huawei.com/app/CXXXXXXXXX
+var GA_ID = '';         // G-XXXXXXXXXX
+
+// The app's own words, icons and colours.
+var WORDS = /* words */{"ar":{"app":"متتبّع النقود","open":"فتح في متتبّع النقود","title":"الفئات","income":"الإيرادات","for":"هذه الفئات لك","pick":"اختر منها ما تريد داخل التطبيق، ولن يُضاف شيء قبل ذلك.","get":"ليس لديك التطبيق؟ حمّله مجانًا من Google Play","android":"متتبّع النقود متاح على أندرويد حاليًّا. افتح هذا الرابط من هاتف أندرويد.","opening":"جارٍ فتح Google Play…","about":"سجّل ما تنفقه في ثوانٍ واعرف أين تذهب نقودك.","own":{"food":"الطعام والمطاعم","groceries":"البقالة","transport":"المواصلات","bills":"الفواتير والمرافق","housing":"السكن","shopping":"التسوّق","health":"الصحة","education":"التعليم","entertainment":"الترفيه","subscriptions":"الاشتراكات","travel":"السفر","family":"الأسرة والأطفال","gifts":"الهدايا والتبرعات","zakat":"الزكاة والصدقات","salary":"الراتب","business":"التجارة","freelance":"العمل الحر","investments":"الاستثمارات","gifts_received":"هدايا مستلمة","refunds":"المبالغ المستردة"}},"bn":{"app":"মানি ট্র্যাকার","open":"মানি ট্র্যাকার-এ খুলুন","title":"বিভাগ","income":"আয়","for":"এই বিভাগগুলো আপনার জন্য","pick":"অ্যাপে গিয়ে যেগুলো চান বেছে নিন। তার আগে কিছুই যোগ হবে না।","get":"অ্যাপ নেই? Google Play থেকে বিনামূল্যে নিন","android":"মানি ট্র্যাকার আপাতত অ্যান্ড্রয়েডে আছে। লিংকটি একটি অ্যান্ড্রয়েড ফোনে খুলুন।","opening":"Google Play খোলা হচ্ছে…","about":"কয়েক সেকেন্ডে খরচ লিখুন, দেখুন টাকা কোথায় যায়।","own":{"food":"খাওয়াদাওয়া","groceries":"বাজার","transport":"যাতায়াত","bills":"বিল ও ইউটিলিটি","housing":"বাসা","shopping":"কেনাকাটা","health":"স্বাস্থ্য","education":"শিক্ষা","entertainment":"বিনোদন","subscriptions":"সাবস্ক্রিপশন","travel":"ভ্রমণ","family":"পরিবার ও সন্তান","gifts":"উপহার ও দান","zakat":"যাকাত ও দান","salary":"বেতন","business":"ব্যবসা","freelance":"ফ্রিল্যান্স","investments":"বিনিয়োগ","gifts_received":"পাওয়া উপহার","refunds":"ফেরত"}},"de":{"app":"Geldtracker","open":"In Geldtracker öffnen","title":"Kategorien","income":"Einnahmen","for":"Diese Kategorien sind für Sie","pick":"Wählen Sie in der App aus, was Sie davon möchten. Vorher wird nichts hinzugefügt.","get":"Noch keine App? Kostenlos bei Google Play","android":"Geldtracker gibt es zurzeit für Android. Öffnen Sie diesen Link auf einem Android-Handy.","opening":"Google Play wird geöffnet…","about":"Ausgaben in Sekunden erfassen und sehen, wohin Ihr Geld geht.","own":{"food":"Essen & Restaurants","groceries":"Lebensmittel","transport":"Verkehr","bills":"Rechnungen & Nebenkosten","housing":"Wohnen","shopping":"Einkaufen","health":"Gesundheit","education":"Bildung","entertainment":"Unterhaltung","subscriptions":"Abos","travel":"Reisen","family":"Familie & Kinder","gifts":"Geschenke & Spenden","zakat":"Zakat & Spenden","salary":"Gehalt","business":"Geschäft","freelance":"Freiberuflich","investments":"Investitionen","gifts_received":"Erhaltene Geschenke","refunds":"Erstattungen"}},"el":{"app":"Έλεγχος χρημάτων","open":"Άνοιγμα με «Έλεγχος χρημάτων»","title":"Κατηγορίες","income":"Έσοδα","for":"Αυτές οι κατηγορίες είναι για εσάς","pick":"Διαλέξτε μέσα στην εφαρμογή όσες θέλετε. Δεν προστίθεται τίποτα πριν από αυτό.","get":"Δεν έχετε την εφαρμογή; Κατεβάστε τη δωρεάν από το Google Play","android":"Η εφαρμογή «Έλεγχος χρημάτων» υπάρχει προς το παρόν για Android. Ανοίξτε αυτόν τον σύνδεσμο σε κινητό Android.","opening":"Άνοιγμα του Google Play…","about":"Καταγράψτε τα έξοδά σας σε δευτερόλεπτα και δείτε πού πάνε τα χρήματά σας.","own":{"food":"Φαγητό και εστίαση","groceries":"Σούπερ μάρκετ","transport":"Μετακινήσεις","bills":"Λογαριασμοί","housing":"Στέγαση","shopping":"Αγορές","health":"Υγεία","education":"Εκπαίδευση","entertainment":"Ψυχαγωγία","subscriptions":"Συνδρομές","travel":"Ταξίδια","family":"Οικογένεια και παιδιά","gifts":"Δώρα και δωρεές","zakat":"Ζακάτ & φιλανθρωπία","salary":"Μισθός","business":"Επιχείρηση","freelance":"Ελεύθερος επαγγελματίας","investments":"Επενδύσεις","gifts_received":"Δώρα που λάβατε","refunds":"Επιστροφές χρημάτων"}},"en":{"app":"Money Tracker","open":"Open in Money Tracker","title":"Categories","income":"Income","for":"These categories are for you","pick":"Choose the ones you want in the app. Nothing is added before that.","get":"No app yet? Get it free on Google Play","android":"Money Tracker is on Android for now. Open this link on an Android phone.","opening":"Opening Google Play…","about":"Log what you spend in seconds and see where your money goes.","own":{"food":"Food & dining","groceries":"Groceries","transport":"Transport","bills":"Bills & utilities","housing":"Housing","shopping":"Shopping","health":"Health","education":"Education","entertainment":"Entertainment","subscriptions":"Subscriptions","travel":"Travel","family":"Family & kids","gifts":"Gifts & donations","zakat":"Zakat & charity","salary":"Salary","business":"Business","freelance":"Freelance","investments":"Investments","gifts_received":"Gifts received","refunds":"Refunds"}},"es":{"app":"Control de dinero","open":"Abrir en Control de dinero","title":"Categorías","income":"Ingresos","for":"Estas categorías son para ti","pick":"Elige en la app las que quieras. Antes de eso no se añade nada.","get":"¿Aún no tienes la app? Consíguela gratis en Google Play","android":"Control de dinero está por ahora en Android. Abre este enlace en un teléfono Android.","opening":"Abriendo Google Play…","about":"Anota tus gastos en segundos y mira en qué se va tu dinero.","own":{"food":"Comida y restaurantes","groceries":"Supermercado","transport":"Transporte","bills":"Facturas y servicios","housing":"Vivienda","shopping":"Compras","health":"Salud","education":"Educación","entertainment":"Ocio","subscriptions":"Suscripciones","travel":"Viajes","family":"Familia e hijos","gifts":"Regalos y donaciones","zakat":"Zakat y caridad","salary":"Sueldo","business":"Negocio","freelance":"Trabajo independiente","investments":"Inversiones","gifts_received":"Regalos recibidos","refunds":"Reembolsos"}},"es-419":{"app":"Control de dinero","open":"Abrir en Control de dinero","title":"Categorías","income":"Ingresos","for":"Estas categorías son para ti","pick":"Elige en la app las que quieras. Antes de eso no se agrega nada.","get":"¿Todavía no tienes la app? Descárgala gratis en Google Play","android":"Control de dinero está por ahora en Android. Abre este enlace en un teléfono Android.","opening":"Abriendo Google Play…","about":"Registra tus gastos en segundos y mira en qué se va tu dinero.","own":{"food":"Comida y restaurantes","groceries":"Supermercado","transport":"Transporte","bills":"Facturas y servicios","housing":"Vivienda","shopping":"Compras","health":"Salud","education":"Educación","entertainment":"Ocio","subscriptions":"Suscripciones","travel":"Viajes","family":"Familia e hijos","gifts":"Regalos y donaciones","zakat":"Zakat y caridad","salary":"Sueldo","business":"Negocio","freelance":"Trabajo independiente","investments":"Inversiones","gifts_received":"Regalos recibidos","refunds":"Reembolsos"}},"fr":{"app":"Suivi d'argent","open":"Ouvrir dans Suivi d'argent","title":"Catégories","income":"Revenus","for":"Ces catégories sont pour vous","pick":"Choisissez dans l'appli celles que vous voulez. Rien n'est ajouté avant.","get":"Pas encore l'appli ? Téléchargez-la gratuitement sur Google Play","android":"Suivi d'argent est disponible sur Android pour le moment. Ouvrez ce lien sur un téléphone Android.","opening":"Ouverture de Google Play…","about":"Notez vos dépenses en quelques secondes et voyez où va votre argent.","own":{"food":"Restauration","groceries":"Courses","transport":"Transport","bills":"Factures et charges","housing":"Logement","shopping":"Achats","health":"Santé","education":"Éducation","entertainment":"Loisirs","subscriptions":"Abonnements","travel":"Voyages","family":"Famille et enfants","gifts":"Cadeaux et dons","zakat":"Zakat et aumône","salary":"Salaire","business":"Activité pro","freelance":"Freelance","investments":"Investissements","gifts_received":"Cadeaux reçus","refunds":"Remboursements"}},"hi":{"app":"मनी ट्रैकर","open":"मनी ट्रैकर में खोलें","title":"श्रेणियाँ","income":"आय","for":"ये श्रेणियाँ आपके लिए हैं","pick":"ऐप में जाकर जो चाहिए वे चुनें। उससे पहले कुछ भी नहीं जुड़ेगा।","get":"ऐप नहीं है? Google Play से मुफ़्त में लें","android":"मनी ट्रैकर अभी Android पर उपलब्ध है। यह लिंक किसी Android फ़ोन पर खोलें।","opening":"Google Play खुल रहा है…","about":"कुछ सेकंड में खर्च लिखें और देखें कि पैसा कहाँ जाता है।","own":{"food":"खाना-पीना","groceries":"किराना","transport":"आवाजाही","bills":"बिल और यूटिलिटी","housing":"घर","shopping":"खरीदारी","health":"स्वास्थ्य","education":"शिक्षा","entertainment":"मनोरंजन","subscriptions":"सदस्यताएँ","travel":"यात्रा","family":"परिवार और बच्चे","gifts":"उपहार और दान","zakat":"ज़कात और दान","salary":"वेतन","business":"व्यापार","freelance":"फ़्रीलांस","investments":"निवेश","gifts_received":"मिले उपहार","refunds":"रिफ़ंड"}},"id":{"app":"Pencatat Uang","open":"Buka di Pencatat Uang","title":"Kategori","income":"Pemasukan","for":"Kategori ini untuk Anda","pick":"Pilih yang Anda mau di aplikasi. Sebelum itu tidak ada yang ditambahkan.","get":"Belum punya aplikasinya? Unduh gratis di Google Play","android":"Pencatat Uang saat ini tersedia untuk Android. Buka tautan ini di ponsel Android.","opening":"Membuka Google Play…","about":"Catat pengeluaran dalam hitungan detik dan lihat ke mana uang Anda pergi.","own":{"food":"Makan & restoran","groceries":"Belanja dapur","transport":"Transportasi","bills":"Tagihan & utilitas","housing":"Tempat tinggal","shopping":"Belanja","health":"Kesehatan","education":"Pendidikan","entertainment":"Hiburan","subscriptions":"Langganan","travel":"Perjalanan","family":"Keluarga & anak","gifts":"Hadiah & donasi","zakat":"Zakat & sedekah","salary":"Gaji","business":"Bisnis","freelance":"Pekerjaan lepas","investments":"Investasi","gifts_received":"Hadiah diterima","refunds":"Pengembalian dana"}},"it":{"app":"Traccia Soldi","open":"Apri in Traccia Soldi","title":"Categorie","income":"Entrate","for":"Queste categorie sono per te","pick":"Scegli nell'app quelle che vuoi. Prima di allora non viene aggiunto nulla.","get":"Non hai ancora l'app? Scaricala gratis da Google Play","android":"Traccia Soldi per ora è su Android. Apri questo link su un telefono Android.","opening":"Apertura di Google Play…","about":"Annota le spese in pochi secondi e guarda dove vanno i tuoi soldi.","own":{"food":"Cibo e ristoranti","groceries":"Spesa alimentare","transport":"Trasporti","bills":"Bollette e utenze","housing":"Casa","shopping":"Shopping","health":"Salute","education":"Istruzione","entertainment":"Svago","subscriptions":"Abbonamenti","travel":"Viaggi","family":"Famiglia e figli","gifts":"Regali e donazioni","zakat":"Zakat e carità","salary":"Stipendio","business":"Attività","freelance":"Lavoro autonomo","investments":"Investimenti","gifts_received":"Regali ricevuti","refunds":"Rimborsi"}},"ja":{"app":"マネートラッカー","open":"マネートラッカーで開く","title":"カテゴリ","income":"収入","for":"あなたに​届いた​カテゴリ","pick":"使いたいものをアプリの中で選べます。選ぶまで何も追加されません。","get":"アプリをお持ちでない方は、Google Playから無料で入手できます","android":"マネートラッカーは現在Androidでご利用いただけます。このリンクをAndroidのスマートフォンで開いてください。","opening":"Google Playを開いています…","about":"数秒で支出を記録して、お金の行き先がわかります。","own":{"food":"食事・外食","groceries":"食料品","transport":"交通","bills":"公共料金","housing":"住居","shopping":"買い物","health":"健康","education":"教育","entertainment":"娯楽","subscriptions":"サブスク","travel":"旅行","family":"家族・子ども","gifts":"贈り物・寄付","zakat":"ザカート・寄付","salary":"給料","business":"事業","freelance":"副業・フリーランス","investments":"投資","gifts_received":"もらった贈り物","refunds":"返金"}},"ko":{"app":"머니 트래커","open":"머니 트래커에서 열기","title":"카테고리","income":"수입","for":"이 카테고리를 받으셨어요","pick":"앱에서 원하는 것만 고르세요. 그 전에는 아무것도 추가되지 않아요.","get":"아직 앱이 없나요? Google Play에서 무료로 받으세요","android":"머니 트래커는 지금 Android에서 쓸 수 있어요. 이 링크를 Android 휴대폰에서 열어 주세요.","opening":"Google Play를 여는 중…","about":"몇 초 만에 지출을 기록하고 돈이 어디로 가는지 확인하세요.","own":{"food":"식비·외식","groceries":"장보기","transport":"교통","bills":"공과금","housing":"주거","shopping":"쇼핑","health":"건강","education":"교육","entertainment":"여가","subscriptions":"구독","travel":"여행","family":"가족·자녀","gifts":"선물·기부","zakat":"자카트·기부","salary":"급여","business":"사업","freelance":"프리랜스","investments":"투자","gifts_received":"받은 선물","refunds":"환불"}},"nl":{"app":"Geldtracker","open":"Openen in Geldtracker","title":"Categorieën","income":"Inkomsten","for":"Deze categorieën zijn voor jou","pick":"Kies in de app welke je wilt. Tot die tijd wordt er niets toegevoegd.","get":"Nog geen app? Download hem gratis in Google Play","android":"Geldtracker is er voorlopig voor Android. Open deze link op een Android-telefoon.","opening":"Google Play wordt geopend…","about":"Noteer je uitgaven in een paar seconden en zie waar je geld blijft.","own":{"food":"Eten en uit eten","groceries":"Boodschappen","transport":"Vervoer","bills":"Rekeningen en vaste lasten","housing":"Wonen","shopping":"Winkelen","health":"Gezondheid","education":"Onderwijs","entertainment":"Ontspanning","subscriptions":"Abonnementen","travel":"Reizen","family":"Gezin en kinderen","gifts":"Cadeaus en donaties","zakat":"Zakat en liefdadigheid","salary":"Salaris","business":"Zakelijk","freelance":"Freelance","investments":"Beleggingen","gifts_received":"Ontvangen cadeaus","refunds":"Terugbetalingen"}},"pl":{"app":"Kontrola pieniędzy","open":"Otwórz w: Kontrola pieniędzy","title":"Kategorie","income":"Przychody","for":"Te kategorie są dla Ciebie","pick":"Wybierz w aplikacji te, które chcesz. Wcześniej nic nie zostanie dodane.","get":"Nie masz aplikacji? Pobierz ją za darmo z Google Play","android":"Aplikacja Kontrola pieniędzy jest na razie dostępna na Androida. Otwórz ten link na telefonie z Androidem.","opening":"Otwieranie Google Play…","about":"Zapisuj wydatki w kilka sekund i zobacz, na co idą Twoje pieniądze.","own":{"food":"Jedzenie i restauracje","groceries":"Zakupy spożywcze","transport":"Transport","bills":"Rachunki i media","housing":"Mieszkanie","shopping":"Zakupy","health":"Zdrowie","education":"Edukacja","entertainment":"Rozrywka","subscriptions":"Subskrypcje","travel":"Podróże","family":"Rodzina i dzieci","gifts":"Prezenty i darowizny","zakat":"Zakat i jałmużna","salary":"Wynagrodzenie","business":"Firma","freelance":"Freelancing","investments":"Inwestycje","gifts_received":"Otrzymane prezenty","refunds":"Zwroty"}},"pt":{"app":"Controle de dinheiro","open":"Abrir no Controle de dinheiro","title":"Categorias","income":"Receitas","for":"Estas categorias são para você","pick":"Escolha no app as que você quer. Antes disso, nada é adicionado.","get":"Ainda não tem o app? Baixe grátis no Google Play","android":"Controle de dinheiro está no Android por enquanto. Abra este link em um celular Android.","opening":"Abrindo o Google Play…","about":"Anote seus gastos em segundos e veja para onde vai o seu dinheiro.","own":{"food":"Alimentação","groceries":"Mercado","transport":"Transporte","bills":"Contas e serviços","housing":"Moradia","shopping":"Compras","health":"Saúde","education":"Educação","entertainment":"Lazer","subscriptions":"Assinaturas","travel":"Viagens","family":"Família e filhos","gifts":"Presentes e doações","zakat":"Zakat e caridade","salary":"Salário","business":"Negócios","freelance":"Freelance","investments":"Investimentos","gifts_received":"Presentes recebidos","refunds":"Reembolsos"}},"pt-PT":{"app":"Controlo de dinheiro","open":"Abrir no Controlo de dinheiro","title":"Categorias","income":"Receitas","for":"Estas categorias são para si","pick":"Escolha na aplicação as que quiser. Antes disso, nada é adicionado.","get":"Ainda não tem a aplicação? Obtenha-a grátis no Google Play","android":"Controlo de dinheiro está, por enquanto, no Android. Abra esta ligação num telemóvel Android.","opening":"A abrir o Google Play…","about":"Registe as suas despesas em segundos e veja para onde vai o seu dinheiro.","own":{"food":"Alimentação","groceries":"Supermercado","transport":"Transporte","bills":"Contas e serviços","housing":"Moradia","shopping":"Compras","health":"Saúde","education":"Educação","entertainment":"Lazer","subscriptions":"Assinaturas","travel":"Viagens","family":"Família e filhos","gifts":"Presentes e doações","zakat":"Zakat e caridade","salary":"Salário","business":"Negócios","freelance":"Freelance","investments":"Investimentos","gifts_received":"Presentes recebidos","refunds":"Reembolsos"}},"ro":{"app":"Evidența banilor","open":"Deschide în Evidența banilor","title":"Categorii","income":"Venituri","for":"Aceste categorii sunt pentru tine","pick":"Alege în aplicație pe cele pe care le vrei. Până atunci nu se adaugă nimic.","get":"Nu ai încă aplicația? Descarc-o gratuit din Google Play","android":"Evidența banilor este deocamdată pe Android. Deschide acest link pe un telefon Android.","opening":"Se deschide Google Play…","about":"Notează cheltuielile în câteva secunde și vezi unde se duc banii.","own":{"food":"Mâncare și restaurante","groceries":"Cumpărături alimentare","transport":"Transport","bills":"Facturi și utilități","housing":"Locuință","shopping":"Cumpărături","health":"Sănătate","education":"Educație","entertainment":"Divertisment","subscriptions":"Abonamente","travel":"Călătorii","family":"Familie și copii","gifts":"Cadouri și donații","zakat":"Zakat și caritate","salary":"Salariu","business":"Afaceri","freelance":"Freelance","investments":"Investiții","gifts_received":"Cadouri primite","refunds":"Rambursări"}},"ru":{"app":"Учёт денег","open":"Открыть в «Учёт денег»","title":"Категории","income":"Доходы","for":"Эти категории для вас","pick":"Выберите в приложении те, что вам нужны. До этого ничего не добавится.","get":"Ещё нет приложения? Скачайте бесплатно в Google Play","android":"«Учёт денег» пока есть для Android. Откройте эту ссылку на телефоне с Android.","opening":"Открываем Google Play…","about":"Записывайте расходы за секунды и смотрите, куда уходят деньги.","own":{"food":"Еда и кафе","groceries":"Продукты","transport":"Транспорт","bills":"Счета и ЖКУ","housing":"Жильё","shopping":"Покупки","health":"Здоровье","education":"Образование","entertainment":"Развлечения","subscriptions":"Подписки","travel":"Путешествия","family":"Семья и дети","gifts":"Подарки и пожертвования","zakat":"Закят и садака","salary":"Зарплата","business":"Бизнес","freelance":"Фриланс","investments":"Инвестиции","gifts_received":"Полученные подарки","refunds":"Возвраты"}},"sv":{"app":"Pengakoll","open":"Öppna i Pengakoll","title":"Kategorier","income":"Inkomster","for":"De här kategorierna är till dig","pick":"Välj de du vill ha i appen. Inget läggs till innan dess.","get":"Har du inte appen än? Hämta den gratis på Google Play","android":"Pengakoll finns just nu för Android. Öppna länken på en Androidtelefon.","opening":"Öppnar Google Play…","about":"Skriv upp dina utgifter på några sekunder och se vart pengarna tar vägen.","own":{"food":"Mat och restaurang","groceries":"Livsmedel","transport":"Transport","bills":"Räkningar och avgifter","housing":"Boende","shopping":"Shopping","health":"Hälsa","education":"Utbildning","entertainment":"Nöje","subscriptions":"Prenumerationer","travel":"Resor","family":"Familj och barn","gifts":"Gåvor och donationer","zakat":"Zakat och välgörenhet","salary":"Lön","business":"Företag","freelance":"Frilans","investments":"Investeringar","gifts_received":"Mottagna gåvor","refunds":"Återbetalningar"}},"th":{"app":"ติดตามเงิน","open":"เปิดในแอปติดตามเงิน","title":"หมวดหมู่","income":"รายรับ","for":"หมวดหมู่เหล่านี้สำหรับคุณ","pick":"เลือกหมวดหมู่ที่ต้องการในแอป ก่อนหน้านั้นจะไม่มีการเพิ่มอะไร","get":"ยังไม่มีแอปใช่ไหม ดาวน์โหลดฟรีได้ที่ Google Play","android":"ตอนนี้ติดตามเงินมีให้ใช้บน Android โปรดเปิดลิงก์นี้ในโทรศัพท์ Android","opening":"กำลังเปิด Google Play…","about":"จดรายจ่ายได้ในไม่กี่วินาที แล้วดูว่าเงินของคุณไปไหนบ้าง","own":{"food":"อาหารและร้านอาหาร","groceries":"ของใช้ในบ้าน","transport":"การเดินทาง","bills":"ค่าน้ำค่าไฟ","housing":"ที่อยู่อาศัย","shopping":"ช้อปปิ้ง","health":"สุขภาพ","education":"การศึกษา","entertainment":"ความบันเทิง","subscriptions":"ค่าสมาชิก","travel":"ท่องเที่ยว","family":"ครอบครัวและลูก","gifts":"ของขวัญและบริจาค","zakat":"ซะกาตและการบริจาค","salary":"เงินเดือน","business":"ธุรกิจ","freelance":"ฟรีแลนซ์","investments":"การลงทุน","gifts_received":"ของขวัญที่ได้รับ","refunds":"เงินคืน"}},"tr":{"app":"Para Takibi","open":"Para Takibi uygulamasında aç","title":"Kategoriler","income":"Gelirler","for":"Bu kategoriler sizin için","pick":"İstediklerinizi uygulamada seçin. Ondan önce hiçbir şey eklenmez.","get":"Uygulama yok mu? Google Play’den ücretsiz indirin","android":"Para Takibi şimdilik Android’de. Bu bağlantıyı bir Android telefonda açın.","opening":"Google Play açılıyor…","about":"Harcamalarınızı saniyeler içinde yazın, paranızın nereye gittiğini görün.","own":{"food":"Yemek ve restoran","groceries":"Market","transport":"Ulaşım","bills":"Faturalar","housing":"Konut","shopping":"Alışveriş","health":"Sağlık","education":"Eğitim","entertainment":"Eğlence","subscriptions":"Abonelikler","travel":"Seyahat","family":"Aile ve çocuklar","gifts":"Hediye ve bağış","zakat":"Zekât ve sadaka","salary":"Maaş","business":"İş","freelance":"Serbest çalışma","investments":"Yatırımlar","gifts_received":"Alınan hediyeler","refunds":"İadeler"}},"uk":{"app":"Облік грошей","open":"Відкрити в «Облік грошей»","title":"Категорії","income":"Доходи","for":"Ці категорії для вас","pick":"Виберіть у застосунку ті, що вам потрібні. До цього нічого не додасться.","get":"Ще немає застосунку? Завантажте безкоштовно з Google Play","android":"«Облік грошей» поки що є для Android. Відкрийте це посилання на телефоні з Android.","opening":"Відкриваємо Google Play…","about":"Записуйте витрати за секунди й дивіться, куди йдуть гроші.","own":{"food":"Їжа та кафе","groceries":"Продукти","transport":"Транспорт","bills":"Рахунки й комуналка","housing":"Житло","shopping":"Покупки","health":"Здоров’я","education":"Освіта","entertainment":"Розваги","subscriptions":"Підписки","travel":"Подорожі","family":"Сім’я та діти","gifts":"Подарунки й пожертви","zakat":"Закят і садака","salary":"Зарплата","business":"Бізнес","freelance":"Фриланс","investments":"Інвестиції","gifts_received":"Отримані подарунки","refunds":"Повернення"}},"vi":{"app":"Theo Dõi Tiền","open":"Mở trong Theo Dõi Tiền","title":"Danh mục","income":"Thu nhập","for":"Những danh mục này dành cho bạn","pick":"Hãy chọn những mục bạn muốn trong ứng dụng. Trước đó sẽ không có gì được thêm vào.","get":"Chưa có ứng dụng? Tải miễn phí trên Google Play","android":"Theo Dõi Tiền hiện có trên Android. Hãy mở liên kết này trên điện thoại Android.","opening":"Đang mở Google Play…","about":"Ghi chi tiêu trong vài giây và xem tiền của bạn đi đâu.","own":{"food":"Ăn uống","groceries":"Đi chợ","transport":"Đi lại","bills":"Hóa đơn và tiện ích","housing":"Nhà ở","shopping":"Mua sắm","health":"Sức khỏe","education":"Giáo dục","entertainment":"Giải trí","subscriptions":"Gói đăng ký","travel":"Du lịch","family":"Gia đình và con cái","gifts":"Quà tặng và từ thiện","zakat":"Zakat và từ thiện","salary":"Lương","business":"Kinh doanh","freelance":"Làm tự do","investments":"Đầu tư","gifts_received":"Quà nhận được","refunds":"Hoàn tiền"}},"zh":{"app":"记账本","open":"在记账本中打开","title":"分类","income":"收入","for":"这些分类是给你的","pick":"在应用里选择你想要的，在那之前不会添加任何内容。","get":"还没有应用？在 Google Play 免费下载","android":"记账本目前支持安卓。请在安卓手机上打开此链接。","opening":"正在打开 Google Play…","about":"几秒记下支出，看清钱花在哪里。","own":{"food":"餐饮","groceries":"买菜","transport":"交通","bills":"水电账单","housing":"住房","shopping":"购物","health":"健康","education":"教育","entertainment":"娱乐","subscriptions":"订阅","travel":"旅行","family":"家庭与孩子","gifts":"礼物与捐赠","zakat":"天课与施舍","salary":"工资","business":"生意","freelance":"自由职业","investments":"投资","gifts_received":"收到的礼物","refunds":"退款"}},"zh-HK":{"app":"記帳本","open":"在記帳本開啟","title":"分類","income":"收入","for":"這些分類是給你的","pick":"在應用程式內選擇你想要的，在此之前不會加入任何內容。","get":"未有應用程式？到 Google Play 免費下載","android":"記帳本目前支援 Android。請用 Android 手機開啟這個連結。","opening":"正在開啟 Google Play…","about":"幾秒記下支出，看清錢花到哪裡。","own":{"food":"餐飲","groceries":"買菜","transport":"交通","bills":"水電賬單","housing":"住房","shopping":"購物","health":"健康","education":"教育","entertainment":"娛樂","subscriptions":"訂閲","travel":"旅行","family":"家庭與孩子","gifts":"禮物與捐贈","zakat":"天課與施捨","salary":"工資","business":"生意","freelance":"自由職業","investments":"投資","gifts_received":"收到的禮物","refunds":"退款"}},"zh-TW":{"app":"記帳本","open":"在記帳本中開啟","title":"分類","income":"收入","for":"這些分類是給你的","pick":"在應用程式裡選擇你想要的，在那之前不會新增任何內容。","get":"還沒有應用程式？到 Google Play 免費下載","android":"記帳本目前支援 Android。請在 Android 手機上開啟這個連結。","opening":"正在開啟 Google Play…","about":"幾秒記下支出，看清錢花到哪裡。","own":{"food":"餐飲","groceries":"買菜","transport":"交通","bills":"水電帳單","housing":"住房","shopping":"購物","health":"健康","education":"教育","entertainment":"娛樂","subscriptions":"訂閱","travel":"旅行","family":"家庭與孩子","gifts":"禮物與捐贈","zakat":"天課與施捨","salary":"薪資","business":"生意","freelance":"自由職業","investments":"投資","gifts_received":"收到的禮物","refunds":"退款"}}}/* end of words */;
+var ICONS = /* icons */{"restaurant":"󰄈","groceries":"","coffee":"","car":"","bus":"","fuel":"","bills":"󰃡","power":"","water":"󰎴","wifi":"󰊿","phone":"󰆛","home":"","shopping":"󰅯","clothes":"","health":"","pharmacy":"","fitness":"","beauty":"󰆭","school":"󰄮","book":"","movie":"","games":"󰆼","music":"","subscriptions":"󰇭","flight":"","hotel":"","family":"","child":"","pets":"󰁷","gift":"󰃦","charity":"󰊛","mosque":"󰍕","work":"󰋇","store":"󰇡","laptop":"","growth":"󰉔-","savings":"󰄨","bank":"","card":"","cash":"󰁘","refund":"󰋵","tools":"","tax":"","insurance":"","electronics":"","furniture":"","sports":"󰇇","star":"󰇔","fast_food":"","bakery":"","delivery":"","taxi":"","train":"󰉊","motorcycle":"󰉞","bike":"󰁙","parking":"","car_repair":"","rent":"","key":"󰍃","cleaning":"","laundry":"","garden":"󰋌","gas":"","tv":"󰉝","cloud":"","haircut":"","smile":"","hospital":"","eye":"󰊓","baby":"󰇧","toys":"󰉇","elderly":"","heart":"","party":"","cake":"","camera":"󰂍","art":"󰁁","beach":"","hiking":"","pool":"󰂱","luggage":"","course":"","pencil":"","badge":"","trophy":"","freelance":"","rental_income":"󰃠","dividends":"󰂚","crypto":"󰛉","gold":"󰌆","loan":"󰛋","debt":"󰄄","fees":"󰃢","atm":"","wallet":"","gift_card":"","farm":"","factory":"󰌖","shipping":"","ads":"","print":"󰃀","security":"󰅫","smoking":"󰆝","reading":"","flag":"","pesticides":"󰁶","grass":"","eco":"","flower":"","forest":"󰌢","chemicals":"󰄯","egg":"󰌑","fish":"󰅓","pizza":"","burger":"","ice_cream":"","drink":"","kitchen":"","inventory":"","warehouse":"󰎲","labour":"","team":"","person":"󰁱","support":"󰇵","construction":"","handyman":"","plumbing":"󰂪","electrical":"","paint":"","carpentry":"","roof":"󰄏","bed":"","bath":"","lamp":"","cooling":"","pos":"󰂭","price":"󰂽","document":"","mail":"","mall":"","boat":"","subway":"󰇰","car_wash":"","tire":"󰛑","charging":"","router":"󰄗","sim":"󰆎","headphones":"","watch":"󰊤","backpack":"","vaccine":"󰎪","mind":"󰃄","yoga":"󰅄","basketball":"󰆺","tennis":"󰇈","money":"","other":""}/* end of icons */;
+var OWN = /* own */{"food":["restaurant",1],"groceries":["groceries",5],"transport":["car",0],"bills":["bills",3],"housing":["home",6],"shopping":["shopping",4],"health":["health",7],"education":["school",2],"entertainment":["movie",4],"subscriptions":["subscriptions",6],"travel":["flight",2],"family":["family",5],"gifts":["gift",7],"zakat":["charity",3],"salary":["work",0],"business":["store",1],"freelance":["laptop",2],"investments":["growth",5],"gifts_received":["gift",4],"refunds":["refund",3]}/* end of own */;
+var COLOURS = /* colours */[["2a78d6","eb6834","1baf7a","eda100","e87ba4","008300","4a3aa7","e34948","0e9dbb","8a5a44","7cb342","9c27b0","5c6b7a","1f4e9a","9e2b4e","00796b"],["3987e5","d95926","199e70","c98500","d55181","008300","9085e9","e66767","27b5d2","a9775f","8bc34a","ba68c8","8796a5","5b84d1","c2577a","26a69a"]]/* end of colours */;
+
+function byId(id) { return document.getElementById(id); }
+var params = new URLSearchParams(location.search);
+var campaign = (params.get('c') || 'link').replace(/[^a-z0-9_]/gi, '').slice(0, 40) || 'link';
+var ua = navigator.userAgent || '';
+var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+var android = /Android/i.test(ua);
+// Huawei phones without Google services: their own browser or HMS in the agent.
+var huawei = android && /HuaweiBrowser|HMSCore|HarmonyOS/i.test(ua) && !/GMS/i.test(ua);
+var platform = ios ? 'ios' : huawei ? 'huawei' : android ? 'android' : 'desktop';
+
+var referrer = encodeURIComponent('utm_source=money_tracker&utm_medium=share_link&utm_campaign=' + campaign);
+var play = 'https://play.google.com/store/apps/details?id=' + PACKAGE + '&referrer=' + referrer;
+var target = platform === 'ios' ? APP_STORE : platform === 'huawei' ? (APP_GALLERY || play) : play;
+
+function wordsOf(tags) {
+  for (var i = 0; i < tags.length; i++) {
+    var tag = String(tags[i]), main = tag.split('-')[0].toLowerCase(), place = (tag.split('-').pop() || '').toUpperCase();
+    if (main === 'zh') return WORDS[place === 'HK' || place === 'MO' ? 'zh-HK' : place === 'TW' || /hant/i.test(tag) ? 'zh-TW' : 'zh'];
+    if (main === 'pt' && place === 'PT') return WORDS['pt-PT'];
+    if (main === 'es' && place !== 'ES' && place !== '') return WORDS[tag === 'es' ? 'es' : 'es-419'];
+    if (main === 'in') main = 'id';
+    if (WORDS[main]) return WORDS[main];
+  }
+  return WORDS.en;
+}
+
+var w = wordsOf(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+document.documentElement.lang = Object.keys(WORDS).filter(function (k) { return WORDS[k] === w; })[0];
+document.documentElement.dir = w === WORDS.ar ? 'rtl' : 'ltr';
+var go = byId('go'), text = byId('text'), other = byId('other');
+byId('app').textContent = byId('title').textContent = w.app;
+
+/** Between two colours ("2a78d6"), [part] of the way to the second. */
+function mix(a, b, part) {
+  return 'rgb(' + [0, 2, 4].map(function (i) {
+    var from = parseInt(a.substr(i, 2), 16);
+    return Math.round(from + (parseInt(b.substr(i, 2), 16) - from) * part);
+  }).join() + ')';
+}
+
+/** [cards]: {name, icon, colour, income}, each as the app will show it. */
+function show(cards) {
+  var list = byId('set');
+  list.textContent = '';
+  cards.forEach(function (card, i) {
+    var li = document.createElement('li'), sign = document.createElement('i'), name = document.createElement('b');
+    var day = COLOURS[0][card.colour % COLOURS[0].length], night = COLOURS[1][card.colour % COLOURS[1].length];
+    li.style.setProperty('--n', Math.min(i, 9));
+    li.style.setProperty('--day', mix(day, 'ffffff', .66));
+    li.style.setProperty('--sign', mix(day, '000000', .28));
+    li.style.setProperty('--night', mix(night, '0a2234', .6));
+    li.style.setProperty('--glow', mix(night, 'ffffff', .4));
+    var glyph = ICONS[card.icon] || ICONS.star;
+    sign.textContent = glyph.replace('-', '');
+    if (glyph.slice(-1) === '-') sign.className = 'turned';
+    sign.setAttribute('aria-hidden', 'true');
+    name.dir = 'auto'; name.textContent = card.name;
+    li.appendChild(sign); li.appendChild(name);
+    if (card.income) { var kind = document.createElement('small'); kind.textContent = w.income; li.appendChild(kind); }
+    list.appendChild(li);
+  });
+  if (document.fonts && document.fonts.load) document.fonts.load('26px Signs', ICONS.star).then(function (f) { if (f.length) list.className = 'signs'; });
+}
+
+/** The cards of a set, in its order; none where this browser can't unpack it (the button works all the same). */
+function cardsOf(code) {
+  var bytes = Uint8Array.from(atob(code.replace(/\+/g, '/').replace(/_/g, '/').replace(/-/g, '+')), function (c) { return c.charCodeAt(0); });
+  var plain = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Response(plain).text().then(function (t) {
+    if (t.length > 40000) return [];
+    return JSON.parse(t).slice(0, 80).map(function (row) {
+      var own = Object.prototype.hasOwnProperty.call(OWN, row[1]) ? OWN[row[1]] : null;
+      var name = typeof row[2] === 'string' ? row[2].replace(/[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2060-\u2069\ufeff]/g, ' ').trim().slice(0, 30) : '';
+      return {
+        name: name || (own ? w.own[row[1]] : ''),
+        icon: typeof row[3] === 'string' && Object.prototype.hasOwnProperty.call(ICONS, row[3]) ? row[3] : own ? own[0] : 'star',
+        colour: Number.isInteger(row[4]) && row[4] >= 0 && row[4] < 64 ? row[4] : own ? own[1] : 0,
+        income: row[0] === 'i'
+      };
+    }).filter(function (card) { return card.name; });
+  });
+}
+
+var found = /MTCAT1\.([A-Za-z0-9+_-]+)\./.exec(location.hash.replace(/%2B/gi, '+'));
+if (found) {
+  document.title = w.app + ': ' + w.title;
+  byId('title').textContent = w['for'];
+  if (android) {
+    text.textContent = w.pick;
+    go.href = 'intent://categories/MTCAT1.' + found[1] + '.#Intent;scheme=moneytracker;package=' + PACKAGE +
+        ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
+    go.textContent = w.open;
+    other.hidden = false; other.href = play; other.textContent = w.get;
+  } else {
+    text.textContent = w.android;
+    go.href = play;
+  }
+  target = '';   // nobody is sent on before he has seen them
+  try { cardsOf(found[1]).then(show).catch(function () {}); } catch (e) { /* an old browser: no cards */ }
+} else {
+  show(['food', 'transport', 'bills', 'shopping', 'family'].map(function (id) {
+    return { name: w.own[id], icon: OWN[id][0], colour: OWN[id][1] };
+  }));
+  text.textContent = target ? w.opening : w.about + ' ' + w.android;
+  go.href = target || play;
+  if (platform === 'ios' && target) go.textContent = 'App Store';
+  if (platform === 'huawei' && APP_GALLERY) {
+    go.textContent = 'AppGallery';
+    other.hidden = false; other.href = play; other.textContent = 'Google Play';
+  }
+}
+
+var sent = false;
+function leave() {
+  if (sent || !target) return;
+  sent = true;
+  location.replace(target);
+}
+if (GA_ID) {
+  var s = document.createElement('script');
+  s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', GA_ID, { send_page_view: false });
+  gtag('event', 'share_link_open', { campaign: campaign, platform: platform, event_callback: leave });
+  setTimeout(leave, 700);   // never wait on the count
+} else {
+  leave();
+}
+</script>
+</body>
+</html>
