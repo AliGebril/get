@@ -43,7 +43,8 @@
   li i { flex:none; width:26px; font:26px/26px Signs; color:var(--sign); visibility:hidden; }
   .signs li i { visibility:visible; }
   [dir=rtl] li i.turned { transform:scaleX(-1); }
-  li b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(15px, 4.5vw, 17px); font-weight:600; text-align:start; }
+  li b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(15px, 4.5vw, 17px); font-weight:600; text-align:left; }
+  [dir=rtl] li b { text-align:right; }   /* beside its sign, in whatever language it was written */
   li small { flex:none; font:clamp(13px, 3.8vw, 15px)/26px system-ui, sans-serif; opacity:.72; }
   @media (prefers-color-scheme:dark) { li { background:var(--night); } li i { color:var(--glow); } }
 
