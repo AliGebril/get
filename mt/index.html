@@ -114,7 +114,11 @@ var android = /Android/i.test(ua);
 var huawei = android && /HuaweiBrowser|HMSCore|HarmonyOS/i.test(ua) && !/GMS/i.test(ua);
 var platform = ios ? 'ios' : huawei ? 'huawei' : android ? 'android' : 'desktop';
 
-var referrer = encodeURIComponent('utm_source=money_tracker&utm_medium=share_link&utm_campaign=' + campaign);
+var found = /MTCAT1\.([A-Za-z0-9+_-]+)\./.exec(location.hash.replace(/%2B/gi, '+'));
+// Google Play hands the referrer to the app at its first start. A set goes along in it, so that it is there
+// after the install; a long one could be cut on the way, and waits behind the button of this page instead.
+var along = found && found[1].length <= 1000 ? '&open=' + encodeURIComponent('categories/MTCAT1.' + found[1] + '.0') : '';
+var referrer = encodeURIComponent('utm_source=money_tracker&utm_medium=share_link&utm_campaign=' + campaign + along);
 var play = 'https://play.google.com/store/apps/details?id=' + PACKAGE + '&referrer=' + referrer;
 var target = platform === 'ios' ? APP_STORE : platform === 'huawei' ? (APP_GALLERY || play) : play;
 
@@ -187,7 +191,6 @@ function cardsOf(code) {
   });
 }
 
-var found = /MTCAT1\.([A-Za-z0-9+_-]+)\./.exec(location.hash.replace(/%2B/gi, '+'));
 if (found) {
   document.title = w.app + ': ' + w.title;
   byId('title').textContent = w['for'];
